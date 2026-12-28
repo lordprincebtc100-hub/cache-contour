@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>CacheContour</title
+  ><link rel="stylesheet" href="style.css" />
+  <script type="module" src="app.js"></script>
+  <main>
+    <header>
+      <strong>◩　CacheContour</strong><small>●　Local processing</small>
+    </header>
+    <h1>Estimate LRU misses at three capacities in one trace pass.</h1>
+    <article>
+      <form autocomplete="off">
+        <label for="data">Numeric object IDs in access order</label>
+        <p>Paste a JSON array · up to 1 million entries</p>
+        <textarea
+          id="data"
+          required
+          maxlength="32000000"
+          spellcheck="false"
+          placeholder="[1,2,1,3,2,1,3]"
+        ></textarea>
+        <label
+          >Base capacity (items)<input
+            type="number"
+            id="parameter"
+            value="64"
+            min="1"
+            max="2147483647"
+            required
+        /></label>
+        <button>Analyze →</button> <button type="reset">Clear</button>
+      </form>
+      <section>
+        <h2>Report</h2>
+        <output role="status">Waiting for input</output>
+        <dl></dl>
+        <a download="cache-contour.json" hidden>Download JSON ↓</a>
+      </section>
+    </article>
+    <details>
+      <summary>Method · Fenwick reuse index</summary>
+      <p>
+        Keep one marker per distinct key at its latest position. A prefix query
+        through the old marker counts keys no newer than that access. Subtract
+        from distinct keys to count intervening distinct objects. A distance at
+        least capacity means eviction. Move the marker after querying. Report
+        cold misses separately and include them in each miss count at base,
+        twice and four times base. O(n log n) time and O(n) memory. Assumes
+        equal object sizes, cold start and no TTL. A single small cache may be
+        cheaper to simulate directly.
+      </p>
+    </details>
+  </main>
+</html>
