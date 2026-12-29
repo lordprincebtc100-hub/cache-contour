@@ -127,3 +127,70 @@ test("operational report includes the decision context", async () => {
   assert.equal(report.missesSavedByDoubling, 2);
   assert.throws(() => operationalReport("[1e-400]", 1));
 });
+
+test("cache cost tradeoff selects four slots rather than overprovisioning", async () => {
+  const { costTradeoffReport } = await import("../dist/engine.js");
+  const r = costTradeoffReport("[1,2,1,3,2,1,3]", 2, {slotCostMinorUnits:10,missCostMinorUnits:100});
+  assert.equal(r.baseTotalCostMinorUnits,620);
+  assert.equal(r.doubleTotalCostMinorUnits,340);
+  assert.equal(r.quadrupleTotalCostMinorUnits,380);
+  assert.equal(r.lowestModelledCostSlots,4);
+  assert.equal(r.lowestModelledCostMisses,3);
+  assert.equal(r.lowestModelledCostMinorUnits,340);
+  assert.equal(r.savingsVsBaseMinorUnits,280);
+});
+test("costly provisioned slots favor base; ties prefer smaller capacity", async () => {
+  const { costTradeoffReport } = await import("../dist/engine.js");
+  const text="[1,2,1,3,2,1,3]";
+  assert.equal(costTradeoffReport(text,2,{slotCostMinorUnits:100,missCostMinorUnits:1}).lowestModelledCostSlots,2);
+  assert.equal(costTradeoffReport(text,2,{slotCostMinorUnits:0,missCostMinorUnits:100}).lowestModelledCostSlots,4);
+  assert.equal(costTradeoffReport(text,2,{slotCostMinorUnits:0,missCostMinorUnits:0}).lowestModelledCostSlots,2);
+  const r = costTradeoffReport("[1,2,3,4]",1,{slotCostMinorUnits:10,missCostMinorUnits:100});
+  assert.equal(r.lowestModelledCostSlots,1); // cold misses can't be improved.
+});
+test("cost arithmetic matches independent LRU and bigint calculations", async () => {
+  const { costTradeoffReport } = await import("../dist/engine.js");
+  let state=17;
+  function next() {state=(1664525*state+1013904223)>>>0; return state;}
+  function lru(values,capacity) {
+    const entries=new Map(); let misses=0;
+    for (const value of values) {
+      if (entries.has(value)) entries.delete(value);
+      else {misses++; if(entries.size===capacity) entries.delete(entries.keys().next().value);}
+      entries.set(value,true);
+    }
+    return misses;
+  }
+  for(let i=0;i<250;i++){
+    const values=Array.from({length:1+next()%60},()=>next()%15);
+    const base=1+next()%10, slot=next()%1000, miss=next()%1000;
+    const capacities=[base,2*base,4*base];
+    const totals=capacities.map(cap=>BigInt(cap)*BigInt(slot)+BigInt(lru(values, cap))*BigInt(miss));
+    const min=totals.reduce((a,b)=>a<b?a:b);
+    const r=costTradeoffReport(JSON.stringify(values),base,{slotCostMinorUnits:slot,missCostMinorUnits:miss});
+    assert.deepEqual([r.baseTotalCostMinorUnits,r.doubleTotalCostMinorUnits,r.quadrupleTotalCostMinorUnits],totals.map(Number));
+    assert.equal(r.lowestModelledCostSlots,capacities[totals.indexOf(min)]);
+    assert.equal(r.lowestModelledCostMinorUnits,Number(min));
+  }
+  const huge=costTradeoffReport("[1]",2147483647,{slotCostMinorUnits:1000000,missCostMinorUnits:1000000});
+  assert.equal(huge.quadrupleTotalCostMinorUnits,Number(2147483647n*4n*1000000n + 1000000n));
+  assert.ok(Number.isSafeInteger(huge.quadrupleTotalCostMinorUnits));
+});
+test("cost model rejects invalid or missing units and preserves base report", async () => {
+  const { costTradeoffReport, operationalReport } = await import("../dist/engine.js");
+  for (const cost of [-1, 1.5, Infinity, 1000001, "10", undefined]) {
+    assert.throws(() => costTradeoffReport("[1]",2,{slotCostMinorUnits:cost,missCostMinorUnits:1}));
+    assert.throws(() => costTradeoffReport("[1]",2,{slotCostMinorUnits:1,missCostMinorUnits:cost}));
+  }
+  assert.throws(() => costTradeoffReport("[]",2,{slotCostMinorUnits:1,missCostMinorUnits:1}));
+  assert.throws(() => costTradeoffReport("[1]",0,{slotCostMinorUnits:1,missCostMinorUnits:1}));
+  assert.equal("lowestModelledCostSlots" in operationalReport("[1]",2),false);
+  assert.deepEqual(run("[1]",2),{cold:1,base:1,double:1,quad:1});
+});
+test("cache worker supports optional model and partial inputs produce error", async () => {
+  globalThis.self=globalThis;
+  const { handle }=await import("../dist/worker.js");
+  const r=handle({text:"[1,2,1,2]",parameter:1,costs:{slotCostMinorUnits:10,missCostMinorUnits:100}});
+  assert.equal(r.report.lowestModelledCostSlots,2);
+  assert.ok(handle({text:"[1]",parameter:1,costs:{slotCostMinorUnits:10}}).error);
+});

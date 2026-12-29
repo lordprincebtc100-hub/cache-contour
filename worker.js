@@ -1,7 +1,7 @@
-import { operationalReport } from "./engine.js";
-export function handle({ text, parameter }) {
+import { costTradeoffReport, operationalReport } from "./engine.js";
+export function handle({ text, parameter, costs }) {
     try {
-        return { report: operationalReport(text, parameter) };
+        return { report: costs === undefined ? operationalReport(text, parameter) : costTradeoffReport(text, parameter, costs) };
     }
     catch (e) {
         return {

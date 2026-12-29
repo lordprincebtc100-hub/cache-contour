@@ -1,9 +1,10 @@
-import { operationalReport } from "./engine.js";
-export type RequestData = { text: string; parameter: number };
-export type Reply = { report: ReturnType<typeof operationalReport> } | { error: string };
-export function handle({ text, parameter }: RequestData): Reply {
+import type { CacheCosts } from "./engine.js";
+import { costTradeoffReport, operationalReport } from "./engine.js";
+export type RequestData = { text: string; parameter: number; costs?: CacheCosts };
+export type Reply = { report: ReturnType<typeof operationalReport> | ReturnType<typeof costTradeoffReport> } | { error: string };
+export function handle({ text, parameter, costs }: RequestData): Reply {
   try {
-    return { report: operationalReport(text, parameter) };
+    return { report: costs === undefined ? operationalReport(text, parameter) : costTradeoffReport(text, parameter, costs) };
   } catch (e) {
     return {
       error:

@@ -33,6 +33,29 @@ def check(browser, directory):
                 page.click("a[download]")
             report = json.loads(dl.value.path().read_text())
             assert len(report) == page.locator("dd").count()
+            if page.locator("#slot-cost").count():
+                page.fill("textarea", "[1,2,1,3,2,1,3]")
+                page.fill("#parameter", "2")
+                page.fill("#slot-cost", "10")
+                page.fill("#miss-cost", "100")
+                page.click("button:first-of-type")
+                with page.expect_download() as dl:
+                    page.click("a[download]")
+                report = json.loads(dl.value.path().read_text())
+                assert report["lowestModelledCostSlots"] == 4
+                assert report["savingsVsBaseMinorUnits"] == 280
+                assert page.locator("output").inner_text() == "Lowest modelled cost: 4 slots"
+                assert len(report) == page.locator("dd").count()
+                page.fill("#slot-cost", "100")
+                page.fill("#miss-cost", "1")
+                page.click("button:first-of-type")
+                with page.expect_download() as dl:
+                    page.click("a[download]")
+                assert json.loads(dl.value.path().read_text())["lowestModelledCostSlots"] == 2
+                page.fill("#miss-cost", "")
+                page.click("button:first-of-type")
+                page.get_by_text("Provide both unit costs",exact=False).wait_for()
+                assert not page.is_visible("a[download]")
         else:
             page.click(".primary")
             assert page.inner_text("[role=alert]")

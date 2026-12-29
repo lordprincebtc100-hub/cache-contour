@@ -2,6 +2,8 @@ import type { Reply, RequestData } from "./worker.js";
 const form = document.querySelector("form")!,
   input = document.querySelector("textarea")!,
   parameter = document.querySelector<HTMLInputElement>("#parameter")!,
+  slotCost = document.querySelector<HTMLInputElement>("#slot-cost")!,
+  missCost = document.querySelector<HTMLInputElement>("#miss-cost")!,
   status = document.querySelector("output")!,
   results = document.querySelector("dl")!,
   download = document.querySelector<HTMLAnchorElement>("a")!;
@@ -47,7 +49,9 @@ form.onsubmit = (e) => {
         status.textContent = data.error;
         return;
       }
-      status.textContent = "Analysis complete";
+      status.textContent = "lowestModelledCostSlots" in data.report
+        ? "Lowest modelled cost: " + data.report.lowestModelledCostSlots.toLocaleString() + " slots"
+        : "Analysis complete";
       for (const [key, value] of Object.entries(data.report)) {
         const term = document.createElement("dt"),
           metric = document.createElement("dd");
@@ -62,10 +66,12 @@ form.onsubmit = (e) => {
       );
       download.hidden = false;
     };
-    worker.postMessage({
-      text: input.value,
-      parameter: parameter.valueAsNumber,
-    } satisfies RequestData);
+    const request: RequestData = { text: input.value, parameter: parameter.valueAsNumber };
+    if (slotCost.value || missCost.value) request.costs = {
+      slotCostMinorUnits: slotCost.valueAsNumber,
+      missCostMinorUnits: missCost.valueAsNumber,
+    };
+    worker.postMessage(request);
   } catch {
     clear();
     status.textContent =
