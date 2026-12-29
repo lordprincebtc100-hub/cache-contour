@@ -99,3 +99,7 @@ Run `npm run build` and publish only `dist/` on an HTTPS static host with JavaSc
 ## Release and privacy
 
 Assumes equal-size entries with no expiration and an empty starting cache. See the [deployment, data handling and recovery checklist](RELEASE.md).
+
+## Operational report
+
+Compare misses saved at each capacity step. Quadruple savings are incremental over double capacity. The model counts accesses equally and does not price memory or miss latency. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.
