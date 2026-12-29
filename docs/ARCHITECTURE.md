@@ -1,4 +1,4 @@
-# CacheContour architecture
+# Cache Size Comparison architecture
 
 ## Decision and invariant
 

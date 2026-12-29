@@ -7,18 +7,45 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
   />
-  <title>CacheContour</title
+  <title>Cache Size Comparison</title
   ><link rel="stylesheet" href="style.css" />
   <script type="module" src="app.js"></script>
   <main>
     <header>
-      <strong>◩　CacheContour</strong><small>●　Local processing</small>
+      <strong>◩　Cache Size Comparison</strong
+      ><small>●　Local processing</small>
     </header>
-    <h1>Estimate LRU misses at three capacities in one trace pass.</h1>
+    <h1>Would more storage save repeated trips?</h1>
+    <p>
+      Think of a desk with room for only a few files. If a file is on the desk,
+      you can use it immediately. Otherwise you have to fetch it from a cabinet.
+      Computers use a similar shortcut called a cache.
+    </p>
+    <details>
+      <summary>How it works and an example</summary>
+      <p>
+        Give each file a number and list those numbers in the order you used the
+        files. When the desk is full, the file you have gone longest without
+        using makes way for the next one. The tool works out how often you would
+        need the cabinet with three different desk sizes.
+      </p>
+      <code> [1,2,1,3,2,1,3] </code>
+      <p>Set base capacity to 2 items. Select Analyze.</p>
+      <p>
+        Base shows 6 trips with two spaces. Double and Quad each show 3 trips
+        with four and eight spaces. Cold shows the 3 first visits to different
+        files. Those visits already count in each total.
+      </p>
+      <p>
+        Four spaces work just as well as eight for this list. The comparison
+        assumes every file takes one space, nothing expires and the desk starts
+        empty.
+      </p>
+    </details>
     <article>
       <form autocomplete="off">
         <label for="data">Numeric object IDs in access order</label>
-        <p>Paste a JSON array · up to 1 million entries</p>
+        <p>Paste a list like the example below, including the brackets.</p>
         <textarea
           id="data"
           required
@@ -41,7 +68,7 @@
         <h2>Report</h2>
         <output role="status">Waiting for input</output>
         <dl></dl>
-        <a download="cache-contour.json" hidden>Download JSON ↓</a>
+        <a download="cache-size-comparison.json" hidden>Download JSON ↓</a>
       </section>
     </article>
     <details>

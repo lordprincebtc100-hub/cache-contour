@@ -1,8 +1,30 @@
-# CacheContour
+# Cache Size Comparison
 
-Estimate LRU misses at three capacities in one trace pass. This local web application and strict TypeScript library use fenwick reuse index. The browser processes each batch in a dedicated worker. No server, API credentials or runtime packages are required.
+[Open the calculator](https://lordprincebtc100-hub.github.io/cache-contour/) · [Technical design](docs/ARCHITECTURE.md)
 
-## Quickstart
+## Would more storage save repeated trips?
+
+Think of a desk with room for only a few files. If a file is on the desk, you can use it immediately. Otherwise you have to fetch it from a cabinet. Computers use a similar shortcut called a cache.
+
+## How it works
+
+Give each file a number and list those numbers in the order you used the files. When the desk is full, the file you have gone longest without using makes way for the next one. The tool works out how often you would need the cabinet with three different desk sizes.
+
+## Try it in your browser
+
+1. Copy `[1,2,1,3,2,1,3]` into the box, including the square brackets.
+2. Set base capacity to 2 items.
+3. Select **Analyze**. Your browser does the calculation on your device.
+
+**Reading the report** — Base shows 6 trips with two spaces. Double and Quad each show 3 trips with four and eight spaces. Cold shows the 3 first visits to different files. Those visits already count in each total.
+
+Four spaces work just as well as eight for this list. The comparison assumes every file takes one space, nothing expires and the desk starts empty.
+
+Choose **Download JSON** to save a copy of the results as a text file, or **Clear** to start again.
+
+---
+
+## Developer quickstart
 
 Install Node.js 24 and run from the repository root.
 
