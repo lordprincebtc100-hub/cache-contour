@@ -24,6 +24,12 @@ Choose **Download JSON** to save a copy of the results as a text file, or **Clea
 
 ---
 
+## Cache capacity and compulsory misses
+
+Alternating between two keys produces four misses with a one-slot cache. Two slots reduce this to the two initial misses. Four slots offer no further benefit.
+
+[Calculation](src/engine.ts) · [Regression test](tests/check.mjs) · [Related work: Peak Traffic Finder](https://github.com/lordprincebtc100-hub/burst-ledger) · [Portfolio](https://github.com/lordprincebtc100-hub/data-analysis-portfolio)
+
 ## Developer quickstart
 
 Install Node.js 24 and run from the repository root.

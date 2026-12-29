@@ -112,3 +112,7 @@ test("reject decimal and exponent coercion", () => {
   for (const s of ["[1e-400]", "[9007199254740990.1]"])
     assert.throws(() => run(s), /whole numbers/);
 });
+
+test("Cache capacity and compulsory misses", () => {
+  assert.deepEqual(analyze([1, 2, 1, 2], 1), { cold: 2, base: 4, double: 2, quad: 2 });
+});
