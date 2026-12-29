@@ -1,4 +1,4 @@
-const form = document.querySelector("form"), input = document.querySelector("textarea"), parameter = document.querySelector("#parameter"), status = document.querySelector("output"), results = document.querySelector("dl"), download = document.querySelector("a");
+const form = document.querySelector("form"), input = document.querySelector("textarea"), parameter = document.querySelector("#parameter"), slotCost = document.querySelector("#slot-cost"), missCost = document.querySelector("#miss-cost"), status = document.querySelector("output"), results = document.querySelector("dl"), download = document.querySelector("a");
 document.querySelector("#boot")?.remove();
 let worker;
 let timer;
@@ -44,7 +44,9 @@ form.onsubmit = (e) => {
                 status.textContent = data.error;
                 return;
             }
-            status.textContent = "Analysis complete";
+            status.textContent = "lowestModelledCostSlots" in data.report
+                ? "Lowest modelled cost: " + data.report.lowestModelledCostSlots.toLocaleString() + " slots"
+                : "Analysis complete";
             for (const [key, value] of Object.entries(data.report)) {
                 const term = document.createElement("dt"), metric = document.createElement("dd");
                 term.textContent = key.replace(/([A-Z])/g, " $1");
@@ -56,10 +58,13 @@ form.onsubmit = (e) => {
             }));
             download.hidden = false;
         };
-        worker.postMessage({
-            text: input.value,
-            parameter: parameter.valueAsNumber,
-        });
+        const request = { text: input.value, parameter: parameter.valueAsNumber };
+        if (slotCost.value || missCost.value)
+            request.costs = {
+                slotCostMinorUnits: slotCost.valueAsNumber,
+                missCostMinorUnits: missCost.valueAsNumber,
+            };
+        worker.postMessage(request);
     }
     catch {
         clear();

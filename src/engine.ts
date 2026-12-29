@@ -67,3 +67,45 @@ export function operationalReport(text: string, parameter: number) {
   const count = values.length;
   return { ...report, observations: count, slots: parameter, baseMissPercent: 100 * report.base / count, missesSavedByDoubling: report.base - report.double, additionalSavingsAtQuadruple: report.double - report.quad };
 }
+
+/**
+ * Compare the three existing equal-size, cold-start LRU capacity scenarios
+ * using an explicitly user-supplied fixed cost model for this trace period.
+ * Unit costs share one currency's minor unit (e.g. penny or cent).
+ */
+export type CacheCosts = {
+  slotCostMinorUnits: number;
+  missCostMinorUnits: number;
+};
+export function costTradeoffReport(text: string, parameter: number, costs: CacheCosts) {
+  const { slotCostMinorUnits, missCostMinorUnits } = costs;
+  for (const cost of [slotCostMinorUnits, missCostMinorUnits]) {
+    if (!integer(cost) || cost > 1000000)
+      throw new RangeError("Provide both unit costs as whole minor currency units from 0 to 1000000");
+  }
+  const report = operationalReport(text, parameter);
+  const capacities = [parameter, 2 * parameter, 4 * parameter];
+  const misses = [report.base, report.double, report.quad];
+  // Maximum allowed slots (4*2147483647), observations (1e6), and
+  // unit cost (1e6) bound each integer total below MAX_SAFE_INTEGER.
+  const totals = capacities.map((slots, i) => slots * slotCostMinorUnits + misses[i]! * missCostMinorUnits);
+  let best = 0;
+  for (let i = 1; i < totals.length; i++) {
+    // Equal total cost chooses the smaller capacity.
+    if (totals[i]! < totals[best]!) best = i;
+  }
+  return {
+    ...report,
+    slotCostMinorUnits,
+    missCostMinorUnits,
+    doubleSlots: capacities[1]!,
+    quadrupleSlots: capacities[2]!,
+    baseTotalCostMinorUnits: totals[0]!,
+    doubleTotalCostMinorUnits: totals[1]!,
+    quadrupleTotalCostMinorUnits: totals[2]!,
+    lowestModelledCostSlots: capacities[best]!,
+    lowestModelledCostMinorUnits: totals[best]!,
+    lowestModelledCostMisses: misses[best]!,
+    savingsVsBaseMinorUnits: totals[0]! - totals[best]!,
+  };
+}

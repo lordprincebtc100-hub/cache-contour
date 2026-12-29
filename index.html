@@ -67,13 +67,21 @@
             max="2147483647"
             required
         /></label>
+        <fieldset>
+          <legend>Optional cache cost model</legend>
+          <p>Enter both costs in the same currency's minor unit (such as pence or cents), for the period represented by this trace. Leave both blank for the original report.</p>
+          <label for="slot-cost">Cost per provisioned slot for this period</label>
+          <input id="slot-cost" type="number" min="0" max="1000000" step="1" placeholder="10" />
+          <label for="miss-cost">Additional cost per miss</label>
+          <input id="miss-cost" type="number" min="0" max="1000000" step="1" placeholder="100" />
+        </fieldset>
         <button>Analyze →</button> <button type="reset">Clear</button>
       </form>
       <section>
         <h2>Report</h2>
         <output role="status">Waiting for input</output>
         <dl></dl>
-        <p>Compare misses saved at each capacity step. Quadruple savings are incremental over double capacity. The model counts accesses equally and does not price memory or miss latency.</p>
+        <p>Compare misses saved at each capacity step. Quadruple savings are incremental over double capacity. The baseline model counts accesses equally. The optional cost model estimates each scenario as provisioned slots × slot cost + misses × additional miss cost. It chooses the smallest capacity among equal totals. Use equal-size objects, cold-start LRU and no expiration; exclude unrelated or already-counted costs. This is a model of three scenarios, not a cloud bill, forecast, or global optimum.</p>
         <a download="cache-size-comparison.json" hidden>Download JSON ↓</a>
       </section>
     </article>

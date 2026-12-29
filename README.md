@@ -102,4 +102,9 @@ Assumes equal-size entries with no expiration and an empty starting cache. See t
 
 ## Operational report
 
-Compare misses saved at each capacity step. Quadruple savings are incremental over double capacity. The model counts accesses equally and does not price memory or miss latency. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.
+Compare misses saved at each capacity step. Quadruple savings are incremental over double capacity. The baseline model counts accesses equally.
+
+### Optional cache cost tradeoff
+Supply both the fixed cost of one provisioned slot over the trace's period and the additional cost of one missed access, in the same currency's minor unit (e.g. pence or cents). Each integer must be 0–1,000,000. For the trace `[1,2,1,3,2,1,3]`, base capacity 2, slot cost 10 and miss cost 100, the modelled totals for 2, 4 and 8 slots are 620, 340 and 380 minor units: choose 4 out of these three scenarios, with a 280-unit savings versus base. Totals include all compulsory misses. With costlier slots or cheaper misses, the smallest cache can be preferable. Equal totals choose the smallest capacity. Leave both cost fields empty for the original analysis.
+
+The simple model is provisioned slots × slot cost + misses × additional miss cost, for a single comparable trace period and currency. Do not double-count costs; it assumes equal-size objects, cold-start LRU, no TTL and a constant marginal cost of every miss. It is not a cloud bill, future cost guarantee, latency/capacity promise, or globally optimal cache configuration. Validate the estimated inputs and representative production-like trace before deciding. Node users can call `costTradeoffReport(text, baseSlots, { slotCostMinorUnits: 10, missCostMinorUnits: 100 })`; original `run`, `analyze`, and `operationalReport` are unchanged. Integer totals are exact under the documented bounds. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.
